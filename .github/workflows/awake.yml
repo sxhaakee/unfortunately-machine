@@ -1,0 +1,11 @@
+# Reads the shared count twice a day so the free database never falls asleep.
+name: keep the counter awake
+on:
+  schedule: [{cron: "17 3,15 * * *"}]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --retry 3 --retry-all-errors https://epolbovqrclrfozfgwvc.supabase.co/functions/v1/um
