@@ -76,8 +76,8 @@ a{color:inherit;font-weight:800}a:focus-visible{outline:3px solid var(--blue);ou
   <div class="meter"></div>
   <label for="mail">Paste a rejection email you got</label>
   <textarea id="mail" placeholder="Dear candidate, thank you for your interest. Unfortunately..." spellcheck="false"></textarea>
-  <div class="row"><button type="submit" id="give">Hand it over</button><button type="button" class="alt" id="sample">Use a sample</button></div>
-  <p class="small">Sound up! Your email stays on your device.</p>
+  <div class="row"><button type="submit" id="give">Hand it over</button><button type="button" class="alt" id="sample">Just practice</button></div>
+  <p class="small" id="rule">Each different email counts once. Practice doesn&#8217;t count. Your email stays on your device.</p>
 </form>
 <div class="sheet" id="done" hidden>
   <h2 id="dtitle"></h2><p id="dtext"></p>
@@ -306,7 +306,8 @@ let st8='paste',fed=load(),open=0,openT=0,force=0,drag=false,keyPush=false,ptr=n
 addEventListener('resize',fit);fit();meter();
 const mouth=new T.Vector3(0,MY,1.95);
 const hint=t=>{$('hint').hidden=!t;$('hint').textContent=t||''};
-let note='';const NOTE={sample:'Practice letters are not counted. ',repeat:'It has eaten that one before, so it is not counted. ',short:'Too short to count. Paste the whole email. ',fast:'Too fast, so that one was not counted. ',lost:'The shared count could not be reached, so that one was not counted. '};
+let note='';const NOTE={sample:'Paste a real rejection to hurt it for everyone. ',repeat:'It has already eaten that email. Paste a different one. ',short:'Paste the whole email, not just a line. ',fast:'Too many, too fast. Wait a few seconds, then try again. ',lost:'The shared count could not be reached. Check your internet and try again. '},
+  NOPE={sample:'Practice, so not counted',repeat:'Not counted: same email',short:'Not counted: too short',fast:'Not counted: too fast',lost:'Not counted: no connection'};
 async function start(mail,why=''){note=why;
   audio();hush();bubble([]);clearTimeout(peek);showWorld();fx.rustle();$('sheet').hidden=true;$('done').hidden=true;st8='read';fit();
   letter(mail);K=Kt=0;squeezes=0;force=0;refused=0;crumple(0);paper.visible=true;paper.scale.setScalar(1);bits.forEach(b=>b.visible=false);
@@ -334,7 +335,7 @@ async function swallow(){
   const end=[['Kind... regards.','It choked on your rejection.'],['You are hired. Wait. No.','It nearly gave you the job.'],['Please. We are like a family here.','Now it is begging.'],['Unfortunately, I do not feel well.','It can\u2019t take much more.']][(n-1)%4];
   openT=0;await say(end[0],{ms:330,rate:.85,pitch:.55});await wait(350);fx.bell();
   const no=await Promise.race([claim,wait(12000).then(()=>{note=note||'lost';return null})]),broke=no!==null&&level5(no)>level5(no-1);
-  $('dtitle').textContent=no===null?end[1]:`You shoved in number ${fmt(no)}!`;showWorld();$('dtext').textContent=(broke?`That was the one: it ${STEPS[level5(no)-1][1]}. `:no===null?NOTE[note]||'':end[1]+' ')+(MAX-n===1?'One more of yours and it blows up.':`${MAX-n} more of yours and it blows up.`);$('again').textContent=MAX-n===1?'Finish it off':'Shove in another';
+  $('dtitle').textContent=no===null?NOPE[note]||end[1]:`You shoved in number ${fmt(no)}!`;showWorld();$('dtext').textContent=(broke?`That was the one: it ${STEPS[level5(no)-1][1]}. `:no===null?NOTE[note]||'':end[1]+' ')+(MAX-n===1?'One more of yours and it blows up.':`${MAX-n} more of yours and it blows up.`);$('again').textContent=MAX-n===1?'Finish it off':'Shove in another';
   st8='done';$('done').hidden=false;bubble([]);fit();$('again').focus({preventScroll:true});
 }
 /* the end: it finally says the other word, bursts, and jobs rain down */
@@ -371,7 +372,7 @@ async function finale(){
   const f=$('flash');if(!calm)f.animate([{opacity:.95},{opacity:0}],{duration:520,easing:'ease-out'});
   explode();puff(12,0,-.6,1);puffT=0;redT=0;await wait(1450);
   fx.tada();shower();await wait(2100);
-  st8='won';oi=nos=0;$('wt').textContent='You took its stamp!';offer();$('win').hidden=false;if(note)toast(NOTE[note]);else if(myNo)toast(`That was letter number ${fmt(myNo)}!`);fit();$('no').focus({preventScroll:true});
+  st8='won';oi=nos=0;$('wt').textContent='You took its stamp!';offer();$('win').hidden=false;if(note)toast(NOPE[note]+'.');else if(myNo)toast(`That was letter number ${fmt(myNo)}!`);fit();$('no').focus({preventScroll:true});
 }
 function offer(){const c=PITCH[oi];told=false;$('stamp').hidden=true;$('judge').hidden=!c;$('fin').hidden=!!c;
   if(c){$('oj').textContent=c[0];$('ol').textContent=c[1];$('no').disabled=$('more').disabled=false;$('more').textContent='Tell me more';$('wp').textContent=oi?`${PITCH.length-oi} still waiting in the queue.`:'Now companies have to apply to you.'}
@@ -426,7 +427,8 @@ async function tell(){const t=(myNo?`I shoved rejection number ${fmt(myNo)} into
 for(const k of['tell','tell2']){$(k).hidden=!API;$(k).onclick=tell}
 showWorld();connect();
 let si=0;
-$('sheet').onsubmit=e=>{e.preventDefault();const m=$('mail').value.trim();document.activeElement&&document.activeElement.blur();start(m||SAMPLES[si++%3],m?check(m):'sample')};
+$('sheet').onsubmit=e=>{e.preventDefault();const m=$('mail').value.trim();if(!m){audio();toast('Paste a rejection email first.');$('mail').focus();return}
+  document.activeElement&&document.activeElement.blur();const why=check(m);start(m,why);if(why)toast(NOPE[why]+'.')};
 $('sample').onclick=()=>start(SAMPLES[si++%3],'sample');
 let taunted=false;
 $('again').onclick=()=>{if(!taunted){taunted=true;setTimeout(()=>{if(st8==='paste')say('One letter? I send a million before breakfast.').then(ok=>ok&&wait(900).then(()=>{if(st8==='paste')bubble([])}))},350)}hush();$('done').hidden=true;$('sheet').hidden=false;$('mail').value='';st8='paste';droop=.35;redT=0;bits.forEach(b=>b.visible=false);fit()};
